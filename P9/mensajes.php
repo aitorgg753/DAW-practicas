@@ -2,6 +2,18 @@
 // CONTROL DE ACCESO
 require_once(__DIR__ . '/inc/inicio_sesion.php');
 comprobar_acceso();
+$link = mysqli_connect('localhost', 'root', '', 'daw');
+$peticion_mEnviados = mysqli_query($link, "SELECT m.*, tm.NomTMensaje AS TMensaje, u.NomUsuario
+FROM mensajes m
+LEFT JOIN tiposmensajes tm ON IdTMensaje = TMensaje
+LEFT JOIN usuarios u ON u.IdUsuario = m.UsuDestino
+WHERE UsuOrigen = '" . $_SESSION['idUsuario'] . "'");
+
+$peticion_mRecibidos = mysqli_query($link, "SELECT m.*, tm.NomTMensaje AS TMensaje, u.NomUsuario
+FROM mensajes m
+LEFT JOIN tiposmensajes tm ON IdTMensaje = TMensaje
+LEFT JOIN usuarios u ON u.IdUsuario = m.UsuDestino
+WHERE UsuDestino = '" . $_SESSION['idUsuario'] . "'");
 ?>
 <!DOCTYPE html>
 <html lang = "es">
@@ -19,50 +31,47 @@ comprobar_acceso();
             <h2>Mis mensajes</h2>
             <section>
                 <h3>Mensajes enviados</h3>
+                <?php
+                    if (mysqli_num_rows($peticion_mEnviados) == 1) {
+                        echo '<p style = "text-align: center">' . mysqli_num_rows($peticion_mEnviados) . " mensaje: </p>";
+                    }
+                    else {
+                        echo '<p style = "text-align: center">' . mysqli_num_rows($peticion_mEnviados) . " mensajes: </p>";
+                    }
+                    $cont = 0;
+                    while ($fila = mysqli_fetch_assoc($peticion_mEnviados)):
+                        $cont++;
+                ?>
                 <article class="tarjeta">
-                    <h4>Mensaje 1</h4>
-                    <p><b>Tipo: </b>Más información</p>
-                    <p><b>Texto: </b>"Buenos días, me gustaría saber si los vecinos son muy ruidosos"</p>
-                    <p><b>Receptor: </b>Pablo Pérez</p>
+                    <h4>Mensaje <?= $cont ?></h4>
+                    <p><b>Tipo: </b><?= $fila['TMensaje'] ?></p>
+                    <p><b>Texto: </b><?= $fila['Texto'] ?></p>
+                    <p><b>Receptor: </b><?= $fila['NomUsuario'] ?></p>
                 </article>
-
-                <article class="tarjeta">
-                    <h4>Mensaje 2</h4>
-                    <p><b>Tipo: </b>Solicitar una cita</p>
-                    <p><b>Texto: </b>"Buenas, ¿Podría pasar este viernes a echar un ojo? Gracias de antemano"</p>
-                    <p><b>Receptor: </b>Elisa García</p>
-                </article>
-
-                <article class="tarjeta">
-                    <h4>Mensaje 3</h4>
-                    <p><b>Tipo: </b>Comunicar una oferta</p>
-                    <p><b>Texto: </b>"Buenas noches, ¿Podrías bajármelo 5000 €? Gracias"</p>
-                    <p><b>Receptor: </b>María Castillo</p>
-                </article>
+                <?php endwhile; ?>
             </section>
 
             <section>
                 <h3>Mensajes recibidos</h3>
-                <article class="tarjeta">
-                    <h4>Mensaje 1</h4>
-                    <p><b>Tipo: </b>Solicitar una cita</p>
-                    <p><b>Texto: </b>"Holaa, ¿Cuándo te viene bien que vaya a ver la casa?"</p>
-                    <p><b>Emisor: </b>Marta Cuenca</p>
-                </article>
+                <?php
+                    if (mysqli_num_rows($peticion_mRecibidos) == 1) {
+                        echo '<p style = "text-align: center">' . mysqli_num_rows($peticion_mRecibidos) . " mensaje: </p>";
+                    }
+                    else {
+                        echo '<p style = "text-align: center">' . mysqli_num_rows($peticion_mRecibidos) . " mensajes: </p>";
+                    }
 
+                    $cont = 0;
+                    while ($fila = mysqli_fetch_assoc($peticion_mRecibidos)):
+                        $cont++;
+                ?>
                 <article class="tarjeta">
-                    <h4>Mensaje 2</h4>
-                    <p><b>Tipo: </b>Más información</p>
-                    <p><b>Texto: </b>"Buenas tardes, me gustaría saber la antigüedad que tiene el piso, gracias de antemano."</p>
-                    <p><b>Receptor: </b>Gonzalo González</p>
+                    <h4>Mensaje <?= $cont ?></h4>
+                    <p><b>Tipo: </b><?= $fila['TMensaje'] ?></p>
+                    <p><b>Texto: </b><?= $fila['Texto'] ?></p>
+                    <p><b>Receptor: </b><?= $fila['NomUsuario'] ?></p>
                 </article>
-
-                <article class="tarjeta">
-                    <h4>Mensaje 3</h4>
-                    <p><b>Tipo: </b>Comunicar una oferta</p>
-                    <p><b>Texto: </b>"Estoy dispuesto a pagar 2300000 €"</p>
-                    <p><b>Receptor: </b>Luis Martínez</p>
-                </article>
+                <?php endwhile; ?>
             </section>
         </main>
         <?php include_once("inc/footer.inc.php"); ?>
