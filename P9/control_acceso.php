@@ -2,10 +2,6 @@
 // CONTROL DE ACCESO Y REGISTRO
 require_once(__DIR__ . '/inc/inicio_sesion.php');
 
-if (file_exists('datos_usuarios.php')) {
-    require_once('datos_usuarios.php');
-}
-
 $redirigir = isset($_POST['redirigir']) ? $_POST['redirigir'] : '';
 if ($redirigir === 'registro') {
     comprobarReg();
@@ -17,8 +13,6 @@ if ($redirigir === 'registro') {
 function comprobarSes()
 {
     $link = mysqli_connect('localhost', 'root', '', 'daw');
-    global $usuarios;
-
     $nomUsu = isset($_POST['nomUsu']) ? trim($_POST['nomUsu']) : '';
     $pwd = isset($_POST['pwd']) ? trim($_POST['pwd']) : '';
 
@@ -44,6 +38,7 @@ function comprobarSes()
     $_SESSION['usuario_logueado'] = $respuesta['NomUsuario'];
     $_SESSION['estilo_css'] = $respuesta['EstiloFichero'];
     $_SESSION['nombre'] = $respuesta['NomUsuario'];
+    $_SESSION['idUsuario'] = $respuesta['IdUsuario'];
 
     if (isset($_POST['recordarme']) && ($_POST['recordarme'] === '1' || $_POST['recordarme'] === 'on')) {
         recordar_guardar_usuario($nomUsu);
