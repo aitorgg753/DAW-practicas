@@ -1,4 +1,20 @@
 <?php
+
+global $usuarios;
+$usuarios = [];
+$link = mysqli_connect('localhost', 'root', '', 'daw');
+if ($link) {
+    mysqli_set_charset($link, 'utf8mb4');
+    $peticionUsuarios = mysqli_query($link, "SELECT u.*, e.Fichero AS EstiloFichero FROM usuarios u LEFT JOIN estilos e ON u.Estilo = e.IdEstilo");
+    if ($peticionUsuarios) {
+        while ($filaUsuario = mysqli_fetch_assoc($peticionUsuarios)) {
+            $usuarios[$filaUsuario['NomUsuario']] = $filaUsuario;
+        }
+        mysqli_free_result($peticionUsuarios);
+    }
+    mysqli_close($link);
+}
+
 // ESCAPAR HTML
 if (!function_exists('e')) {
     function e($value)
@@ -134,24 +150,18 @@ function recordar_restaurar_sesion()
     if ($datos === null) {
         return false;
     }
+    global $usuarios;
     $nomUsu = $datos['usuario'];
-    $rutaUsuarios = __DIR__ . '/../datos_usuarios.php';
-    if (!file_exists($rutaUsuarios)) {
-        $rutaUsuarios = 'datos_usuarios.php';
-    }
-    if (!file_exists($rutaUsuarios)) {
-        return false;
-    }
-    require($rutaUsuarios);
     if (!isset($usuarios[$nomUsu])) {
         recordar_borrar();
         return false;
     }
 
     session_regenerate_id(true);
-    $_SESSION['usuario_logueado'] = $nomUsu;
-    $_SESSION['nombre'] = $usuarios[$nomUsu]['nombre'];
-    $_SESSION['estilo_css'] = $usuarios[$nomUsu]['estilo'];
+    $_SESSION['usuario_logueado'] = $usuarios[$nomUsu]['NomUsuario'];
+    $_SESSION['nombre'] = $usuarios[$nomUsu]['NomUsuario'];
+    $_SESSION['estilo_css'] = $usuarios[$nomUsu]['EstiloFichero'];
+    $_SESSION['idUsuario'] = $usuarios[$nomUsu]['IdUsuario'];
     $_SESSION['recordado'] = true;
     $_SESSION['ultima_visita'] = isset($datos['ultima_visita']) ? $datos['ultima_visita'] : date('d/m/Y \a \l\a\s H:i');
 
@@ -203,15 +213,12 @@ function obtener_mensaje_ultima_visita()
     $nombre = isset($_SESSION['nombre']) ? $_SESSION['nombre'] : '';
     $visita = isset($_SESSION['ultima_visita']) ? $_SESSION['ultima_visita'] : '';
     if ($nombre === '' || $visita === '') {
+        global $usuarios;
         $datos = recordar_verificar_cookie();
         if ($datos !== null) {
             $nomUsu = $datos['usuario'];
-            $rutaUsuarios = __DIR__ . '/../datos_usuarios.php';
-            if (file_exists($rutaUsuarios)) {
-                require($rutaUsuarios);
-                if (isset($usuarios[$nomUsu])) {
-                    $nombre = $usuarios[$nomUsu]['nombre'];
-                }
+            if (isset($usuarios[$nomUsu])) {
+                $nombre = $usuarios[$nomUsu]['NomUsuario'];
             }
             $visita = $datos['ultima_visita'];
         }
