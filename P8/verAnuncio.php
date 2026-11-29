@@ -7,31 +7,15 @@ if (file_exists('datos_anuncios.php')) {
     require_once('datos_anuncios.php');
 }
 
-// OBTENER IDENTIFICADOR DEL ANUNCIO
 $idParam = isset($_GET['id']) ? trim($_GET['id']) : '';
-$anuncio = null;
 $error = '';
 
 if ($idParam === '') {
     $error = 'No se ha proporcionado un identificador de anuncio.';
 } elseif (!is_numeric($idParam)) {
     $error = 'El identificador de anuncio debe ser un número entero válido.';
-} else {
-    $idNum = (int)$idParam;
-    if ($idNum <= 0) {
-        $error = 'El identificador de anuncio debe ser mayor que cero.';
-    } else {
-        if ($idNum % 2 == 0) {
-            $anuncio = isset($anuncios[2]) ? $anuncios[2] : null;
-        } else {
-            $anuncio = isset($anuncios[1]) ? $anuncios[1] : null;
-        }
-
-        if ($anuncio === null) {
-            $error = 'El anuncio solicitado no existe en el sistema.';
-        }
-    }
 }
+
 
 // CONFIGURAR PLANTILLA
 $title = $anuncio !== null ? 'Ver anuncio: ' . $anuncio['titulo'] : 'Anuncio no encontrado';
