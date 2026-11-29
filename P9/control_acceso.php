@@ -3,8 +3,8 @@
 require_once(__DIR__ . '/inc/inicio_sesion.php');
 
 $redirigir = isset($_POST['redirigir']) ? $_POST['redirigir'] : '';
-if ($redirigir === 'registro') {
-    comprobarReg();
+if ($redirigir === 'registro' || $redirigir === 'modificar') {
+    comprobarReg($redirigir);
 } else {
     comprobarSes();
 }
@@ -47,8 +47,8 @@ function comprobarSes()
     redirigir('menu-usuario.php');
 }
 
-// COMPROBAR FORMULARIO DE REGISTRO
-function comprobarReg()
+// COMPROBAR FORMULARIO DE REGISTRO / MODIFICACION
+function comprobarReg($modo = 'registro')
 {
     $nombre = isset($_POST['nombre']) ? trim($_POST['nombre']) : '';
     $pwd = isset($_POST['password']) ? trim($_POST['password']) : '';
@@ -93,12 +93,24 @@ function comprobarReg()
     }
 
     if (!empty($errores)) {
-        flash_guardar('registro_errores', $errores);
-        flash_guardar('registro_datos', $datos);
-        redirigir('registro.php');
+        if ($modo === 'modificar') {
+            flash_guardar('misdatos_errores', $errores);
+            flash_guardar('misdatos_datos', $datos);
+            redirigir('misDatos.php');
+        } else {
+            flash_guardar('registro_errores', $errores);
+            flash_guardar('registro_datos', $datos);
+            redirigir('registro.php');
+        }
         exit;
     }
 
-    flash_guardar('registro_datos', $datos);
-    redirigir('respuesta-registro.php');
+    if ($modo === 'modificar') {
+        flash_guardar('misdatos_datos', $datos);
+        flash_guardar('misdatos_ok', 'Datos validados correctamente (la modificación en BD se hará en la próxima práctica).');
+        redirigir('misDatos.php');
+    } else {
+        flash_guardar('registro_datos', $datos);
+        redirigir('respuesta-registro.php');
+    }
 }

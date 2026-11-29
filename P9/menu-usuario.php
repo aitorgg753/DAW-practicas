@@ -29,7 +29,7 @@ session_write_close();
             <?php endif; ?>
 
             <ul>
-                <li><a href="error.php">Mis datos</a></li>
+                <li><a href="misDatos.php">Mis datos</a></li>
                 <li><a href="error.php">Darme de baja</a></li>
                 <li><a href="misAnuncios.php">Mis anuncios</a></li>
                 <li><a href="crearAnuncio.php">Crear anuncio nuevo</a></li>

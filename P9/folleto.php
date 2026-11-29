@@ -1,4 +1,10 @@
-<?php require_once(__DIR__ . '/inc/inicio_sesion.php'); comprobar_acceso(); ?>
+<?php
+    require_once(__DIR__ . '/inc/inicio_sesion.php');
+    comprobar_acceso();
+    $link = mysqli_connect('localhost', 'root', '', 'daw');
+    mysqli_set_charset($link, 'utf8mb4');
+    $peticion = mysqli_query($link, "SELECT Titulo, IdAnuncio FROM anuncios WHERE Usuario = " . (int)$_SESSION['idUsuario']);
+?>
 
 <!DOCTYPE html>
 <html lang="es">
@@ -11,54 +17,54 @@
     <link rel="stylesheet" href="css/folleto.css">
 
     <?php include_once("inc/css.inc.php"); ?>
-    <script src = "./js/folleto.js"></script>
+    <script src="./js/folleto.js"></script>
 </head>
 
 <body>
     <?php include_once("inc/headerSesIni.inc.php"); ?>
     <main>
         <section>
-            <h2>Solicitud de impresiÃ³n de folleto publicitario</h2>
-            <p>Mediante esta opciÃ³n puedes solicitar la impresiÃ³n y el envÃ­o postal de uno de tus anuncios a todo color, toda resoluciÃ³n.</p>
+            <h2>Solicitud de impresión de folleto publicitario</h2>
+            <p>Mediante esta opción puedes solicitar la impresión y el envío postal de uno de tus anuncios a todo color, toda resolución.</p>
             <p>Los campos marcados con un asterisco (<strong>*</strong>) son obligatorios.</p>
 
             <table>
-                <caption>Tarifas de impresiÃ³n del folleto publicitario</caption>
+                <caption>Tarifas de impresión del folleto publicitario</caption>
                 <tr>
                     <th scope="col">Concepto</th>
                     <th scope="col">Tarifa</th>
                 </tr>
                 <tr>
-                    <th scope="row">Coste procesamiento y envÃ­o</th>
-                    <td>10 â‚¬</td>
+                    <th scope="row">Coste procesamiento y envío</th>
+                    <td>10 €</td>
                 </tr>
                 <tr>
-                    <th scope="row">Menos de 5 pÃ¡ginas</th>
-                    <td>2 â‚¬ por pÃ¡gina</td>
+                    <th scope="row">Menos de 5 páginas</th>
+                    <td>2 € por página</td>
                 </tr>
                 <tr>
-                    <th scope="row">Entre 5 y 10 pÃ¡ginas</th>
-                    <td>1,8 â‚¬ por pÃ¡gina</td>
+                    <th scope="row">Entre 5 y 10 páginas</th>
+                    <td>1,8 € por página</td>
                 </tr>
                 <tr>
-                    <th scope="row">MÃ¡s de 10 pÃ¡ginas</th>
-                    <td>1,6 â‚¬ por pÃ¡gina</td>
+                    <th scope="row">Más de 10 páginas</th>
+                    <td>1,6 € por página</td>
                 </tr>
                 <tr>
                     <th scope="row">Blanco y negro</th>
-                    <td>0 â‚¬</td>
+                    <td>0 €</td>
                 </tr>
                 <tr>
                     <th scope="row">Color</th>
-                    <td>0,5 â‚¬ por foto</td>
+                    <td>0,5 € por foto</td>
                 </tr>
                 <tr>
-                    <th scope="row">ResoluciÃ³n &le; 300 dpi</th>
-                    <td>0 â‚¬ por foto</td>
+                    <th scope="row">Resolución &le; 300 dpi</th>
+                    <td>0 € por foto</td>
                 </tr>
                 <tr>
-                    <th scope="row">ResoluciÃ³n &gt; 300 dpi</th>
-                    <td>0,2 â‚¬ por foto</td>
+                    <th scope="row">Resolución &gt; 300 dpi</th>
+                    <td>0,2 € por foto</td>
                 </tr>
             </table>
 
@@ -71,8 +77,8 @@
                         <th colspan="2">Color</th>
                     </tr>
                     <tr>
-                        <th>Numero de pÃ¡ginas</th>
-                        <th>NÃºmero de fotos</th>
+                        <th>Número de páginas</th>
+                        <th>Número de fotos</th>
                         <th>150-300 dpi</th>
                         <th>450-900 dpi</th>
                         <th>150-300 dpi</th>
@@ -82,9 +88,9 @@
                 <tbody>
                    <?php
                     for ($pag = 1; $pag <= 15; $pag++) {
-                        $fotos = $pag * 3; // 3 fotos por pÃ¡gina
+                        $fotos = $pag * 3; // 3 fotos por página
                         $costeBasePaginas = 10;
-                    
+
                         for ($i = 1; $i <= $pag; $i++) {
                             if ($i < 5) {
                                 $costeBasePaginas += 2.0;
@@ -96,7 +102,7 @@
                         }
 
                         $costeBN_Baja = $costeBasePaginas;
-                        $costeBN_Alta = $costeBasePaginas + ($fotos * 0.2); 
+                        $costeBN_Alta = $costeBasePaginas + ($fotos * 0.2);
                         $costeColor_Baja = $costeBasePaginas + ($fotos * 0.5);
                         $costeColor_Alta = $costeBasePaginas + ($fotos * 0.5) + ($fotos * 0.2);
                         echo "<tr>";
@@ -111,7 +117,7 @@
                     ?>
                 </tbody>
             </table>
-            
+
 
             <h3>Formulario de solicitud</h3>
             <p>Rellena el siguiente formulario aportando todos los detalles para confeccionar tu folleto publicitario.</p>
@@ -122,7 +128,7 @@
                 <p>
                     <label for="texto_adicional">Texto adicional:</label><br>
                     <textarea id="texto_adicional" name="texto_adicional" rows="4" cols="50"
-                        placeholder="informaciÃ³n adicional a la que ya tiene el propio anuncio"></textarea>
+                        placeholder="información adicional a la que ya tiene el propio anuncio"></textarea>
                 </p>
 
                 <!-- Nombre -->
@@ -134,18 +140,18 @@
 
                 <!-- Email -->
                 <p>
-                    <label for="email">Correo electrÃ³nico:</label>
+                    <label for="email">Correo electrónico:</label>
                     <input type="text" id="email" name="email" placeholder="tu e-mail">
                     <span>(*)</span>
                 </p>
 
-                <!-- DirecciÃ³n -->
+                <!-- Dirección -->
                 <p>
-                    <label for="calle">DirecciÃ³n:</label>
+                    <label for="calle">Dirección:</label>
                     <input type="text" id="calle" name="calle" placeholder="Calle">
-                    <input type="text" id="numero" name="numero" placeholder="NÃºmero">
+                    <input type="text" id="numero" name="numero" placeholder="Número">
                     <input type="text" id="cp" name="cp" placeholder="CP"
-                        title="5 dÃ­gitos, por ejemplo 03001">
+                        title="5 dígitos, por ejemplo 03001">
                     <label for="localidad">
                         <select id="localidad" name="localidad">
                             <option value="">Localidad</option>
@@ -167,9 +173,9 @@
                     <span>(*)</span>
                 </p>
 
-                <!-- TelÃ©fono -->
+                <!-- Teléfono -->
                 <p>
-                    <label for="telefono">TelÃ©fono:</label>
+                    <label for="telefono">Teléfono:</label>
                     <input type="tel" id="telefono" name="telefono" placeholder="### ## ## ##">
                 </p>
 
@@ -180,17 +186,17 @@
                     <span>(*)</span> <br>
                 </p>
 
-                <!-- NÃºmero de copias -->
+                <!-- Número de copias -->
                 <p>
-                    <label for="copias">NÃºmero de copias:</label>
+                    <label for="copias">Número de copias:</label>
                     <input type="number" id="copias" name="copias" value="1">
                     <span>(*)</span>
                 </p>
 
-                <!-- ResoluciÃ³n -->
+                <!-- Resolución -->
                 <p>
-                    <label for="resolucion">ResoluciÃ³n de impresiÃ³n:</label>
-                    <input type="range" id="resolucion" name="resolucion" step="150" min = "150" max = "900"
+                    <label for="resolucion">Resolución de impresión:</label>
+                    <input type="range" id="resolucion" name="resolucion" step="150" min="150" max="900"
                         value="150" oninput="salida_resolucion.value = resolucion.value + ' dpi'">
                     <output id="salida_resolucion" for="resolucion">150 dpi</output>
                 </p>
@@ -200,39 +206,40 @@
                     <label for="anuncio">Anuncio:</label>
                     <select id="anuncio" name="anuncio">
                         <option value="">mis anuncios</option>
-                        <option value="piso-centro">Piso luminoso en el centro</option>
-                        <option value="casa-afueras">Casa con jardÃ­n en las afueras</option>
+                        <?php while ($fila = mysqli_fetch_assoc($peticion)): ?>
+                            <option value="<?= $fila['IdAnuncio'] ?>"><?= e($fila['Titulo']) ?></option>
+                        <?php endwhile; ?>
                     </select>
                     <span>(*)</span>
                 </p>
 
-                <!-- Fecha de recepciÃ³n -->
+                <!-- Fecha de recepción -->
                 <p>
-                    <label for="fecha_recepcion">Fecha recepciÃ³n:</label>
+                    <label for="fecha_recepcion">Fecha recepción:</label>
                     <input type="date" id="fecha_recepcion" name="fecha_recepcion">
-                    <small>Fecha aproximada de recepciÃ³n, no se puede garantizar su cumplimiento.</small>
+                    <small>Fecha aproximada de recepción, no se puede garantizar su cumplimiento.</small>
                 </p>
 
-                <!-- ImpresiÃ³n a color -->
+                <!-- Impresión a color -->
                 <fieldset>
-                    <legend>Â¿ImpresiÃ³n a color?</legend>
+                    <legend>¿Impresión a color?</legend>
                     <input type="radio" id="color_si" name="impresion_color" value="color" checked>
                     <label for="color_si">Color</label>
                     <input type="radio" id="color_no" name="impresion_color" value="bn">
                     <label for="color_no">Blanco y negro</label>
                 </fieldset>
 
-                <!-- ImpresiÃ³n del precio -->
+                <!-- Impresión del precio -->
                 <fieldset>
-                    <legend>Â¿ImpresiÃ³n del precio?</legend>
+                    <legend>¿Impresión del precio?</legend>
                     <input type="radio" id="precio_si" name="impresion_precio" value="si" checked>
-                    <label for="precio_si">SÃ­</label>
+                    <label for="precio_si">Sí</label>
                     <input type="radio" id="precio_no" name="impresion_precio" value="no">
                     <label for="precio_no">No</label>
                 </fieldset>
 
                 <p>
-                    <button type="submit">Â¡Solicitar!</button>
+                    <button type="submit">¡Solicitar!</button>
                     <button type="reset">Borrar formulario</button>
                 </p>
 

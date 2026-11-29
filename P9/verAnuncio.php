@@ -72,6 +72,9 @@ if (file_exists('inc/inicio.php')) {
         <?php while ($foto = mysqli_fetch_assoc($peticion2)): ?>
             <img src="<?= e($foto['Foto']) ?>" alt="<?= e($foto['Alternativo']) ?>" style="width: 200px; height: 150px; display: inline-block; margin-right: 10px;">
         <?php endwhile; ?>
+        <p style="margin-top: 10px;">
+            <a href="verFotos.php?id=<?= (int)$anuncio['IdAnuncio'] ?>">Ver todas las fotos</a>
+        </p>
     </section>
 
     <p style="text-align: center; margin-top: 15px;">
