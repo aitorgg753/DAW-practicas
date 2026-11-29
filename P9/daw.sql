@@ -1,11 +1,11 @@
 -- phpMyAdmin SQL Dump
--- version 5.2.3
+-- version 5.2.1
 -- https://www.phpmyadmin.net/
 --
 -- Servidor: 127.0.0.1
--- Tiempo de generación: 26-11-2026 a las 20:34:56
--- Versión del servidor: 10.11.16-MariaDB
--- Versión de PHP: 8.3.36
+-- Tiempo de generación: 29-11-2026 a las 23:49:20
+-- Versión del servidor: 10.4.32-MariaDB
+-- Versión de PHP: 8.2.12
 
 SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
 START TRANSACTION;
@@ -45,14 +45,15 @@ CREATE TABLE `anuncios` (
   `Anyo` int(11) NOT NULL,
   `FRegistro` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
   `Usuario` int(11) NOT NULL
-) ;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_spanish_ci;
 
 --
 -- Volcado de datos para la tabla `anuncios`
 --
 
 INSERT INTO `anuncios` (`IdAnuncio`, `TAnuncio`, `TVivienda`, `FPrincipal`, `Alternativo`, `Titulo`, `Precio`, `Texto`, `Ciudad`, `Pais`, `Superficie`, `NHabitaciones`, `NBanyos`, `Planta`, `Anyo`, `FRegistro`, `Usuario`) VALUES
-(1, 1, 1, 'img/foto1.jpg', 'Piso en Alicante', 'Piso en Alicante', 225000, 'Amplio piso en Alicante con buena iluminación natural, terraza y todos los servicios cercanos.', 'Alicante', 1, 95, 3, 2, 3, 2008, '2026-11-25 18:53:06', 3);
+(1, 1, 1, 'img/foto1.jpg', 'Piso en Alicante', 'Piso en Alicante', 225000, 'Amplio piso en Alicante con buena iluminación natural, terraza y todos los servicios cercanos.', 'Alicante', 1, 95, 3, 2, 3, 2008, '2026-11-25 18:53:06', 3),
+(2, 2, 2, 'img/foto2.jpg', 'Apartamento en Valladolid', 'Apartamento en Valladolid', 600, 'Acogedor apartamento en Valladolid totalmente amueblado y equipado, cercano a transporte público.', 'Valladolid', 1, 60, 2, 1, 2, 2011, '2026-11-29 16:13:19', 4);
 
 -- --------------------------------------------------------
 
@@ -88,9 +89,17 @@ CREATE TABLE `fotos` (
   `IdFoto` int(11) NOT NULL,
   `Titulo` text NOT NULL,
   `Foto` text NOT NULL,
-  `Alternativo` int(255) NOT NULL,
+  `Alternativo` varchar(255) NOT NULL,
   `Anuncio` int(11) NOT NULL
-) ;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_spanish_ci;
+
+--
+-- Volcado de datos para la tabla `fotos`
+--
+
+INSERT INTO `fotos` (`IdFoto`, `Titulo`, `Foto`, `Alternativo`, `Anuncio`) VALUES
+(1, 'Salón', 'img/salon.jpg', 'Salón con vistas a la urbanización', 1),
+(2, 'Cocina', 'img/cocina.jpg', 'Cocina estilo moderno', 1);
 
 -- --------------------------------------------------------
 
@@ -107,6 +116,15 @@ CREATE TABLE `mensajes` (
   `UsuDestino` int(11) NOT NULL,
   `FRegistro` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_spanish_ci;
+
+--
+-- Volcado de datos para la tabla `mensajes`
+--
+
+INSERT INTO `mensajes` (`IdMensaje`, `TMensaje`, `Texto`, `Anuncio`, `UsuOrigen`, `UsuDestino`, `FRegistro`) VALUES
+(1, 1, '¿Qué tal está la iluminación por la tarde?', 1, 4, 3, '2026-11-28 15:35:22'),
+(2, 2, 'Te doy 3 rublos por la vivienda', 1, 4, 3, '2026-11-28 15:35:22'),
+(3, 1, 'Buenas, ¿Qué tal son los vecinos?', 2, 3, 4, '2026-11-29 16:14:54');
 
 -- --------------------------------------------------------
 
@@ -181,6 +199,14 @@ CREATE TABLE `tiposmensajes` (
   `NomTMensaje` text NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_spanish_ci;
 
+--
+-- Volcado de datos para la tabla `tiposmensajes`
+--
+
+INSERT INTO `tiposmensajes` (`IdTMensaje`, `NomTMensaje`) VALUES
+(1, 'Dudas'),
+(2, 'Negociación de precio');
+
 -- --------------------------------------------------------
 
 --
@@ -226,7 +252,8 @@ CREATE TABLE `usuarios` (
 --
 
 INSERT INTO `usuarios` (`IdUsuario`, `NomUsuario`, `Clave`, `Email`, `Sexo`, `FNacimiento`, `Ciudad`, `Pais`, `Foto`, `FRegistro`, `Estilo`) VALUES
-(3, 'aitor', 'aitor', 'aitor@gmail.com', 0, '2006-09-08', 'Alicante', 1, '', '2026-11-24 14:18:33', 2);
+(3, 'aitor', 'aitor', 'aitor@gmail.com', 0, '2006-09-08', 'Alicante', 1, '', '2026-11-24 14:18:33', 2),
+(4, 'carlos', 'carlos', 'carlos@gmail.com', 0, '2006-07-26', 'Ulán Bator', 2, '', '2026-11-28 15:33:19', 1);
 
 --
 -- Índices para tablas volcadas
@@ -313,7 +340,7 @@ ALTER TABLE `usuarios`
 -- AUTO_INCREMENT de la tabla `anuncios`
 --
 ALTER TABLE `anuncios`
-  MODIFY `IdAnuncio` int(11) NOT NULL AUTO_INCREMENT;
+  MODIFY `IdAnuncio` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
 
 --
 -- AUTO_INCREMENT de la tabla `estilos`
@@ -325,13 +352,13 @@ ALTER TABLE `estilos`
 -- AUTO_INCREMENT de la tabla `fotos`
 --
 ALTER TABLE `fotos`
-  MODIFY `IdFoto` int(11) NOT NULL AUTO_INCREMENT;
+  MODIFY `IdFoto` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
 
 --
 -- AUTO_INCREMENT de la tabla `mensajes`
 --
 ALTER TABLE `mensajes`
-  MODIFY `IdMensaje` int(11) NOT NULL AUTO_INCREMENT;
+  MODIFY `IdMensaje` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
 
 --
 -- AUTO_INCREMENT de la tabla `paises`
@@ -355,7 +382,7 @@ ALTER TABLE `tiposanuncios`
 -- AUTO_INCREMENT de la tabla `tiposmensajes`
 --
 ALTER TABLE `tiposmensajes`
-  MODIFY `IdTMensaje` tinyint(4) NOT NULL AUTO_INCREMENT;
+  MODIFY `IdTMensaje` tinyint(4) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
 
 --
 -- AUTO_INCREMENT de la tabla `tiposviviendas`
@@ -367,7 +394,7 @@ ALTER TABLE `tiposviviendas`
 -- AUTO_INCREMENT de la tabla `usuarios`
 --
 ALTER TABLE `usuarios`
-  MODIFY `IdUsuario` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
+  MODIFY `IdUsuario` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
 
 --
 -- Restricciones para tablas volcadas
