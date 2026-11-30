@@ -1,19 +1,6 @@
 <?php
-
-global $usuarios;
-$usuarios = [];
-$link = mysqli_connect('localhost', 'root', '', 'daw');
-if ($link) {
-    mysqli_set_charset($link, 'utf8mb4');
-    $peticionUsuarios = mysqli_query($link, "SELECT u.*, e.Fichero AS EstiloFichero FROM usuarios u LEFT JOIN estilos e ON u.Estilo = e.IdEstilo");
-    if ($peticionUsuarios) {
-        while ($filaUsuario = mysqli_fetch_assoc($peticionUsuarios)) {
-            $usuarios[$filaUsuario['NomUsuario']] = $filaUsuario;
-        }
-        mysqli_free_result($peticionUsuarios);
-    }
-    mysqli_close($link);
-}
+// CARGAR FUNCIONES DE CONSULTA
+require_once(__DIR__ . '/consultas.php');
 
 // ESCAPAR HTML
 if (!function_exists('e')) {
@@ -115,7 +102,7 @@ function recordar_guardar_usuario($nomUsu)
 // VERIFICAR COOKIE RECORDARME
 function recordar_verificar_cookie()
 {
-    if (!isset($_COOKIE['recuerdame']) || empty($_COOKIE['recuerdame'])) {
+    if (!isset($_COOKIE['recuerdame']) || !is_string($_COOKIE['recuerdame']) || $_COOKIE['recuerdame'] === '') {
         return null;
     }
     $tokenCookie = $_COOKIE['recuerdame'];
@@ -150,18 +137,23 @@ function recordar_restaurar_sesion()
     if ($datos === null) {
         return false;
     }
-    global $usuarios;
-    $nomUsu = $datos['usuario'];
-    if (!isset($usuarios[$nomUsu])) {
+
+    $nomUsu = (string)$datos['usuario'];
+    $resUsuario = obtener_usuario_por_nombre($nomUsu);
+    if (!$resUsuario['ok']) {
+        return false;
+    }
+    if ($resUsuario['datos'] === null) {
         recordar_borrar();
         return false;
     }
+    $usuDb = $resUsuario['datos'];
 
     session_regenerate_id(true);
-    $_SESSION['usuario_logueado'] = $usuarios[$nomUsu]['NomUsuario'];
-    $_SESSION['nombre'] = $usuarios[$nomUsu]['NomUsuario'];
-    $_SESSION['estilo_css'] = $usuarios[$nomUsu]['EstiloFichero'];
-    $_SESSION['idUsuario'] = $usuarios[$nomUsu]['IdUsuario'];
+    $_SESSION['usuario_logueado'] = $usuDb['NomUsuario'];
+    $_SESSION['nombre'] = $usuDb['NomUsuario'];
+    $_SESSION['estilo_css'] = $usuDb['EstiloFichero'];
+    $_SESSION['idUsuario'] = (int)$usuDb['IdUsuario'];
     $_SESSION['recordado'] = true;
     $_SESSION['ultima_visita'] = isset($datos['ultima_visita']) ? $datos['ultima_visita'] : date('d/m/Y \a \l\a\s H:i');
 
@@ -213,12 +205,11 @@ function obtener_mensaje_ultima_visita()
     $nombre = isset($_SESSION['nombre']) ? $_SESSION['nombre'] : '';
     $visita = isset($_SESSION['ultima_visita']) ? $_SESSION['ultima_visita'] : '';
     if ($nombre === '' || $visita === '') {
-        global $usuarios;
         $datos = recordar_verificar_cookie();
         if ($datos !== null) {
-            $nomUsu = $datos['usuario'];
-            if (isset($usuarios[$nomUsu])) {
-                $nombre = $usuarios[$nomUsu]['NomUsuario'];
+            $resUsuario = obtener_usuario_por_nombre((string)$datos['usuario']);
+            if ($resUsuario['ok'] && $resUsuario['datos'] !== null) {
+                $nombre = $resUsuario['datos']['NomUsuario'];
             }
             $visita = $datos['ultima_visita'];
         }
@@ -270,9 +261,9 @@ function obtener_saludo($nombre, $hora = null)
 function panel_anuncios_obtener_ids()
 {
     $raw = '';
-    if (isset($_COOKIE['ultimos_anuncios']) && $_COOKIE['ultimos_anuncios'] !== '') {
+    if (isset($_COOKIE['ultimos_anuncios']) && is_string($_COOKIE['ultimos_anuncios']) && $_COOKIE['ultimos_anuncios'] !== '') {
         $raw = $_COOKIE['ultimos_anuncios'];
-    } elseif (isset($_COOKIE['historial_anuncios']) && $_COOKIE['historial_anuncios'] !== '') {
+    } elseif (isset($_COOKIE['historial_anuncios']) && is_string($_COOKIE['historial_anuncios']) && $_COOKIE['historial_anuncios'] !== '') {
         $raw = $_COOKIE['historial_anuncios'];
     }
     if ($raw === '') {
@@ -283,9 +274,9 @@ function panel_anuncios_obtener_ids()
     if (is_array($decodificado)) {
         $elementos = [];
         foreach ($decodificado as $item) {
-            if (is_array($item) && isset($item['id'])) {
+            if (is_array($item) && isset($item['id']) && (is_string($item['id']) || is_int($item['id']))) {
                 $elementos[] = (string)$item['id'];
-            } else {
+            } elseif (is_string($item) || is_int($item)) {
                 $elementos[] = (string)$item;
             }
         }
@@ -298,7 +289,7 @@ function panel_anuncios_obtener_ids()
         $elem = trim((string)$elem);
         if ($elem !== '' && ctype_digit($elem)) {
             $id = (int)$elem;
-            if ($id > 0 && !in_array($id, $ids, true)) {
+            if ($id > 0 && $id <= 2147483647 && !in_array($id, $ids, true)) {
                 $ids[] = $id;
             }
         }
@@ -313,11 +304,8 @@ function panel_anuncios_obtener_ids()
 // REGISTRAR ANUNCIO VISITADO EN COOKIE
 function panel_anuncios_registrar_visita($idAnuncio)
 {
-    if (!is_numeric($idAnuncio)) {
-        return;
-    }
-    $idNum = (int)$idAnuncio;
-    if ($idNum <= 0) {
+    $idNum = validar_id_positivo($idAnuncio);
+    if ($idNum === null) {
         return;
     }
 

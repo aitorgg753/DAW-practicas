@@ -1,35 +1,59 @@
-﻿<?php
-// CONTROL DE ACCESO
+<?php
+// CONTROL DE ACCESO Y CARGA DE TIPOS DE MENSAJE
 require_once(__DIR__ . '/inc/inicio_sesion.php');
 comprobar_acceso();
+require_once(__DIR__ . '/inc/consultas.php');
+require_once(__DIR__ . '/inc/listasDesplegables.inc.php');
+
+$resTipos = obtener_tipos_mensajes();
+$listaTipos = $resTipos['ok'] ? $resTipos['datos'] : [];
+$errorBd = $resTipos['ok'] ? '' : $resTipos['error'];
+
+$anuncioDestino = null;
+if (isset($_GET['id']) && is_string($_GET['id'])) {
+    $idAnuncio = validar_id_positivo($_GET['id']);
+    if ($idAnuncio !== null) {
+        $resAnuncio = obtener_anuncio($idAnuncio);
+        if ($resAnuncio['ok'] && $resAnuncio['datos'] !== null) {
+            $anuncioDestino = $resAnuncio['datos'];
+        }
+    }
+}
 ?>
 <!DOCTYPE html>
 <html lang="es">
-    <head>
-        <title>Enviar mensaje</title>
-        <meta charset="utf-8">
-        <link href="css/global.css" rel="stylesheet">
-        <link href="css/mensaje.css" rel="stylesheet">
-        <?php include_once("inc/css.inc.php"); ?>
-    </head>
+<head>
+    <title>Enviar mensaje - PI Pisos e Inmuebles</title>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="css/global.css" rel="stylesheet">
+    <link href="css/mensaje.css" rel="stylesheet">
+    <?php include_once("inc/css.inc.php"); ?>
+</head>
 
-    <body>
-        <?php include_once("inc/headerSesIni.inc.php"); ?>
-        <main>
-            <form action = "mensajeRes.php" class="tarjeta" method = "post">
-                <h2>Enviar un mensaje</h2>
-                <p>Tipo de mensaje</p>
-                <select class="borde" name = "tipoMensaje">
-                    <option>Más información</option>
-                    <option>Solicitar una cita</option>
-                    <option>Comunicar una oferta</option>
-                </select>
-                
-                <p>Mensaje</p>
-                <textarea class="borde" required name = "mensaje"></textarea>
-                <button type="submit">Enviar mensaje</button>
-            </form>
-        </main>
-        <?php include_once("inc/footer.inc.php"); ?>
-    </body>
+<body>
+    <?php include_once("inc/headerSesIni.inc.php"); ?>
+    <main>
+        <form action="mensajeRes.php" class="tarjeta" method="post">
+            <h2>Enviar un mensaje</h2>
+
+            <?php if ($anuncioDestino !== null): ?>
+                <p><strong>Anuncio:</strong> <?= e($anuncioDestino['Titulo']) ?></p>
+                <input type="hidden" name="idAnuncio" value="<?= (int)$anuncioDestino['IdAnuncio'] ?>">
+            <?php endif; ?>
+
+            <?php if ($errorBd !== ''): ?>
+                <p style="color: red; font-weight: bold;"><?= e($errorBd) ?></p>
+            <?php endif; ?>
+
+            <label for="tipoMensaje">Tipo de mensaje</label>
+            <?php mostrar_select_tipos_mensajes($listaTipos, '', 'tipoMensaje', 'tipoMensaje', 'borde'); ?>
+
+            <label for="mensaje">Mensaje</label>
+            <textarea id="mensaje" class="borde" required name="mensaje"></textarea>
+            <button type="submit">Enviar mensaje</button>
+        </form>
+    </main>
+    <?php include_once("inc/footer.inc.php"); ?>
+</body>
 </html>

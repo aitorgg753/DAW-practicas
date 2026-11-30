@@ -2,40 +2,47 @@
 // CONTROL DE ACCESO Y CARGA DE DATOS DEL USUARIO
 require_once(__DIR__ . '/inc/inicio_sesion.php');
 comprobar_acceso();
+require_once(__DIR__ . '/inc/consultas.php');
 
 $errores = flash_leer('misdatos_errores');
 $datos = flash_leer('misdatos_datos');
 $mensajeExito = flash_leer('misdatos_ok');
+$errorCarga = '';
 
 if (!is_array($errores)) {
     $errores = [];
 }
+if (!is_string($mensajeExito)) {
+    $mensajeExito = '';
+}
 
 if (!is_array($datos) || empty($datos)) {
-    $link = mysqli_connect('localhost', 'root', '', 'daw');
-    $peticion = mysqli_query($link, "SELECT * FROM usuarios WHERE IdUsuario = '" . $_SESSION['idUsuario'] . "'");
-    $usuario = mysqli_fetch_assoc($peticion);
+    $resUsuario = obtener_usuario_sesion_actual();
+    if (!$resUsuario['ok']) {
+        $errorCarga = $resUsuario['error'];
+        $datos = [];
+    } elseif ($resUsuario['datos'] === null) {
+        $errorCarga = 'No se han encontrado los datos de tu usuario en la base de datos.';
+        $datos = [];
+    } else {
+        $usuario = $resUsuario['datos'];
+        $mapaSexo = [
+            0 => 'masculino',
+            1 => 'femenino',
+            2 => 'otro'
+        ];
+        $codigoSexo = (int)$usuario['Sexo'];
 
-    $mapaSexo = [
-        0 => 'masculino',
-        1 => 'femenino',
-        2 => 'otro'
-    ];
-
-    $fechaFormateada = '';
-    if (!empty($usuario['FNacimiento'])) {
-        $fechaFormateada = date('d/m/Y', strtotime($usuario['FNacimiento']));
+        $datos = [
+            'nombre' => (string)$usuario['NomUsuario'],
+            'email' => (string)$usuario['Email'],
+            'sexo' => isset($mapaSexo[$codigoSexo]) ? $mapaSexo[$codigoSexo] : '',
+            'fecha_nacimiento' => formatear_fecha_es($usuario['FNacimiento']),
+            'ciudad' => (string)$usuario['Ciudad'],
+            'pais' => (string)$usuario['Pais'],
+            'foto' => (string)$usuario['Foto']
+        ];
     }
-
-    $datos = [
-        'nombre' => $usuario['NomUsuario'],
-        'email' => $usuario['Email'],
-        'sexo' => isset($mapaSexo[$usuario['Sexo']]) ? $mapaSexo[$usuario['Sexo']] : '',
-        'fecha_nacimiento' => $fechaFormateada,
-        'ciudad' => $usuario['Ciudad'],
-        'pais' => $usuario['Pais'],
-        'foto' => $usuario['Foto']
-    ];
 }
 
 $modoFormulario = 'modificar';
@@ -57,9 +64,13 @@ $textoBoton = 'Guardar cambios';
     <main>
         <section>
             <h2>Mis datos</h2>
-            <p class="info-obligatorio">Los campos marcados con (*) son obligatorios.</p>
 
-            <?php include("inc/formulario_usuario.inc.php"); ?>
+            <?php if ($errorCarga !== ''): ?>
+                <p style="color: red; font-weight: bold;"><?= e($errorCarga) ?></p>
+            <?php else: ?>
+                <p class="info-obligatorio">Los campos marcados con (*) son obligatorios.</p>
+                <?php include(__DIR__ . '/inc/formulario_usuario.inc.php'); ?>
+            <?php endif; ?>
 
             <p style="margin-top: 20px; text-align: center;">
                 <a href="menu-usuario.php">Volver a mi perfil</a>

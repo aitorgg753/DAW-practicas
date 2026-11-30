@@ -2,44 +2,48 @@
 // CONTROL DE ACCESO Y CARGA DE ANUNCIO
 require_once(__DIR__ . '/inc/inicio_sesion.php');
 comprobar_acceso();
+require_once(__DIR__ . '/inc/consultas.php');
 
-if (file_exists('datos_anuncios.php')) {
-    require_once('datos_anuncios.php');
-}
-
-$idParam = isset($_GET['id']) ? trim($_GET['id']) : '';
 $anuncio = null;
+$fotos = [];
 $error = '';
 
-if ($idParam === '') {
+if (!isset($_GET['id']) || $_GET['id'] === '') {
     $error = 'No se ha indicado ningún identificador de anuncio.';
-} elseif (!is_numeric($idParam)) {
-    $error = 'El identificador de anuncio debe ser un valor numérico.';
+} elseif (!is_string($_GET['id'])) {
+    $error = 'El identificador de anuncio no tiene un formato válido.';
 } else {
-    $idNum = (int)$idParam;
-    if ($idNum <= 0) {
-        $error = 'El identificador de anuncio debe ser un número positivo.';
+    $idNum = validar_id_positivo($_GET['id']);
+    if ($idNum === null) {
+        $error = 'El identificador de anuncio debe ser un número entero positivo.';
     } else {
-        $anuncio = isset($anuncios[$idNum]) ? $anuncios[$idNum] : null;
-        if ($anuncio === null) {
+        $resAnuncio = obtener_anuncio($idNum);
+        if (!$resAnuncio['ok']) {
+            $error = $resAnuncio['error'];
+        } elseif ($resAnuncio['datos'] === null) {
             $error = 'No se ha encontrado el anuncio solicitado.';
+        } else {
+            $anuncio = $resAnuncio['datos'];
+            panel_anuncios_registrar_visita($idNum);
+
+            $resFotos = obtener_fotos($idNum);
+            if ($resFotos['ok']) {
+                $fotos = $resFotos['datos'];
+            }
         }
     }
 }
 
-if ($anuncio !== null) {
-    panel_anuncios_registrar_visita($idNum);
-}
-
-$title = $anuncio !== null ? $anuncio['titulo'] . ' - PI Pisos e Inmuebles' : 'Anuncio no encontrado';
+$title = $anuncio !== null ? $anuncio['Titulo'] . ' - PI Pisos e Inmuebles' : 'Anuncio no encontrado';
 $cssAdicional = 'anuncio.css';
 $esPrivada = true;
+$mostrarEnlacePerfil = true;
 
-if (file_exists('inc/cabecera.php')) {
-    require_once('inc/cabecera.php');
+if (file_exists(__DIR__ . '/inc/cabecera.php')) {
+    require_once(__DIR__ . '/inc/cabecera.php');
 }
-if (file_exists('inc/inicio.php')) {
-    require_once('inc/inicio.php');
+if (file_exists(__DIR__ . '/inc/inicio.php')) {
+    require_once(__DIR__ . '/inc/inicio.php');
 }
 ?>
 
@@ -50,41 +54,14 @@ if (file_exists('inc/inicio.php')) {
         <p><a href="indexSesionIni.php">Volver a la página principal</a></p>
     </section>
 <?php else: ?>
-    <section id="anuncioPlaceholder">
-        <h2><?= e($anuncio['titulo']) ?></h2>
+    <?php include(__DIR__ . '/inc/fichaAnuncio.inc.php'); ?>
 
-        <p><strong>Tipo de anuncio:</strong> <?= e($anuncio['tipo_anuncio']) ?></p>
-        <p><strong>Tipo de vivienda:</strong> <?= e($anuncio['tipo_vivienda']) ?></p>
-
-        <img src="<?= e($anuncio['foto_principal']) ?>" alt="<?= e($anuncio['alt_foto_principal']) ?>" style="width: 400px; height: 300px;">
-
-        <p><?= e($anuncio['texto']) ?></p>
-        <p><strong>Fecha:</strong> <?= e($anuncio['fecha']) ?></p>
-        <p><strong>Ciudad:</strong> <?= e($anuncio['ciudad']) ?></p>
-        <p><strong>País:</strong> <?= e($anuncio['pais']) ?></p>
-        <p><strong>Precio:</strong> <?= e($anuncio['precio']) ?></p>
-        <p><strong>Anunciante:</strong> <?= e($anuncio['usuario']) ?></p>
-
-        <h3>Características</h3>
-        <ul>
-            <li><strong>Superficie:</strong> <?= e($anuncio['caracteristicas']['superficie']) ?></li>
-            <li><strong>Habitaciones:</strong> <?= e($anuncio['caracteristicas']['habitaciones']) ?></li>
-            <li><strong>Baños:</strong> <?= e($anuncio['caracteristicas']['banos']) ?></li>
-            <li><strong>Planta:</strong> <?= e($anuncio['caracteristicas']['planta']) ?></li>
-            <li><strong>Año de construcción:</strong> <?= e($anuncio['caracteristicas']['ano_construccion']) ?></li>
-        </ul>
-
-        <h3>Miniaturas de fotos</h3>
-        <?php foreach ($anuncio['fotos'] as $foto): ?>
-            <img src="<?= e($foto['src']) ?>" alt="<?= e($foto['alt']) ?>" style="width: 200px; height: 150px; display: inline-block; margin-right: 10px;">
-        <?php endforeach; ?>
-    </section>
-
-    <a href="mensaje.php">Enviar un mensaje</a>
+    <a href="verFotos.php?id=<?= (int)$anuncio['IdAnuncio'] ?>">Ver fotos</a>
+    <a href="mensaje.php?id=<?= (int)$anuncio['IdAnuncio'] ?>">Enviar un mensaje</a>
 <?php endif; ?>
 
 <?php
-if (file_exists('inc/pie.php')) {
-    require_once('inc/pie.php');
+if (file_exists(__DIR__ . '/inc/pie.php')) {
+    require_once(__DIR__ . '/inc/pie.php');
 }
 ?>

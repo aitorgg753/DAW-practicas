@@ -1,23 +1,33 @@
 <?php
-    require_once(__DIR__ . '/inc/inicio_sesion.php');
-    comprobar_acceso();
-    $link = mysqli_connect('localhost', 'root', '', 'daw');
-    mysqli_set_charset($link, 'utf8mb4');
-    $peticion = mysqli_query($link, "SELECT Titulo, IdAnuncio FROM anuncios WHERE Usuario = " . (int)$_SESSION['idUsuario']);
-?>
+// CONTROL DE ACCESO Y CARGA DE ANUNCIOS DEL USUARIO
+require_once(__DIR__ . '/inc/inicio_sesion.php');
+comprobar_acceso();
+require_once(__DIR__ . '/inc/consultas.php');
 
+$anunciosUsuario = [];
+$errorBd = '';
+
+$resUsuario = obtener_usuario_sesion_actual();
+if (!$resUsuario['ok']) {
+    $errorBd = $resUsuario['error'];
+} elseif ($resUsuario['datos'] !== null) {
+    $resAnuncios = obtener_anuncios_usuario((int)$resUsuario['datos']['IdUsuario']);
+    if (!$resAnuncios['ok']) {
+        $errorBd = $resAnuncios['error'];
+    } else {
+        $anunciosUsuario = $resAnuncios['datos'];
+    }
+}
+?>
 <!DOCTYPE html>
 <html lang="es">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Solicitar folleto publicitario - PI Pisos e Inmuebles</title>
     <link rel="stylesheet" href="css/global.css">
     <link rel="stylesheet" href="css/folleto.css">
-
     <?php include_once("inc/css.inc.php"); ?>
-    <script src="./js/folleto.js"></script>
 </head>
 
 <body>
@@ -68,7 +78,6 @@
                 </tr>
             </table>
 
-
             <table>
                 <thead>
                     <tr>
@@ -86,9 +95,9 @@
                     </tr>
                 </thead>
                 <tbody>
-                   <?php
+                    <?php
                     for ($pag = 1; $pag <= 15; $pag++) {
-                        $fotos = $pag * 3; // 3 fotos por página
+                        $fotos = $pag * 3;
                         $costeBasePaginas = 10;
 
                         for ($i = 1; $i <= $pag; $i++) {
@@ -105,53 +114,49 @@
                         $costeBN_Alta = $costeBasePaginas + ($fotos * 0.2);
                         $costeColor_Baja = $costeBasePaginas + ($fotos * 0.5);
                         $costeColor_Alta = $costeBasePaginas + ($fotos * 0.5) + ($fotos * 0.2);
-                        echo "<tr>";
-                        echo "<td>{$pag}</td>";
-                        echo "<td>{$fotos}</td>";
-                        echo "<td>" . formatearEuro($costeBN_Baja) . "</td>";
-                        echo "<td>" . formatearEuro($costeBN_Alta) . "</td>";
-                        echo "<td>" . formatearEuro($costeColor_Baja) . "</td>";
-                        echo "<td>" . formatearEuro($costeColor_Alta) . "</td>";
-                        echo "</tr>";
+                        echo '<tr>';
+                        echo '<td>' . $pag . '</td>';
+                        echo '<td>' . $fotos . '</td>';
+                        echo '<td>' . formatearEuro($costeBN_Baja) . '</td>';
+                        echo '<td>' . formatearEuro($costeBN_Alta) . '</td>';
+                        echo '<td>' . formatearEuro($costeColor_Baja) . '</td>';
+                        echo '<td>' . formatearEuro($costeColor_Alta) . '</td>';
+                        echo '</tr>';
                     }
                     ?>
                 </tbody>
             </table>
 
-
             <h3>Formulario de solicitud</h3>
             <p>Rellena el siguiente formulario aportando todos los detalles para confeccionar tu folleto publicitario.</p>
 
-            <form action="respuesta-folleto.php" method="post">
+            <?php if ($errorBd !== ''): ?>
+                <p style="color: red; font-weight: bold;"><?= e($errorBd) ?></p>
+            <?php endif; ?>
 
-                <!-- Texto adicional -->
+            <form action="respuesta-folleto.php" method="post">
                 <p>
                     <label for="texto_adicional">Texto adicional:</label><br>
-                    <textarea id="texto_adicional" name="texto_adicional" rows="4" cols="50"
-                        placeholder="información adicional a la que ya tiene el propio anuncio"></textarea>
+                    <textarea id="texto_adicional" name="texto_adicional" rows="4" cols="50" placeholder="Información adicional a la que ya tiene el propio anuncio"></textarea>
                 </p>
 
-                <!-- Nombre -->
                 <p>
                     <label for="nombre">Nombre:</label>
                     <input type="text" id="nombre" name="nombre" placeholder="Ej. David Garrido">
                     <span>(*)</span>
                 </p>
 
-                <!-- Email -->
                 <p>
                     <label for="email">Correo electrónico:</label>
                     <input type="text" id="email" name="email" placeholder="tu e-mail">
                     <span>(*)</span>
                 </p>
 
-                <!-- Dirección -->
                 <p>
                     <label for="calle">Dirección:</label>
                     <input type="text" id="calle" name="calle" placeholder="Calle">
                     <input type="text" id="numero" name="numero" placeholder="Número">
-                    <input type="text" id="cp" name="cp" placeholder="CP"
-                        title="5 dígitos, por ejemplo 03001">
+                    <input type="text" id="cp" name="cp" placeholder="CP" title="5 dígitos, por ejemplo 03001">
                     <label for="localidad">
                         <select id="localidad" name="localidad">
                             <option value="">Localidad</option>
@@ -173,54 +178,45 @@
                     <span>(*)</span>
                 </p>
 
-                <!-- Teléfono -->
                 <p>
                     <label for="telefono">Teléfono:</label>
                     <input type="tel" id="telefono" name="telefono" placeholder="### ## ## ##">
                 </p>
 
-                <!-- Color de portada -->
                 <p>
                     <label for="color_portada">Color de la portada:</label>
                     <input type="color" id="color_portada" name="color_portada" value="#000000">
                     <span>(*)</span> <br>
                 </p>
 
-                <!-- Número de copias -->
                 <p>
                     <label for="copias">Número de copias:</label>
-                    <input type="number" id="copias" name="copias" value="1">
+                    <input type="number" id="copias" name="copias" min="1" value="1">
                     <span>(*)</span>
                 </p>
 
-                <!-- Resolución -->
                 <p>
-                    <label for="resolucion">Resolución de impresión:</label>
-                    <input type="range" id="resolucion" name="resolucion" step="150" min="150" max="900"
-                        value="150" oninput="salida_resolucion.value = resolucion.value + ' dpi'">
-                    <output id="salida_resolucion" for="resolucion">150 dpi</output>
+                    <label for="resolucion">Resolución de impresión (150 a 900 dpi):</label>
+                    <input type="range" id="resolucion" name="resolucion" step="150" min="150" max="900" value="150">
                 </p>
 
-                <!-- Anuncio -->
                 <p>
                     <label for="anuncio">Anuncio:</label>
                     <select id="anuncio" name="anuncio">
-                        <option value="">mis anuncios</option>
-                        <?php while ($fila = mysqli_fetch_assoc($peticion)): ?>
-                            <option value="<?= $fila['IdAnuncio'] ?>"><?= e($fila['Titulo']) ?></option>
-                        <?php endwhile; ?>
+                        <option value="">Selecciona uno de tus anuncios</option>
+                        <?php foreach ($anunciosUsuario as $fila): ?>
+                            <option value="<?= (int)$fila['IdAnuncio'] ?>"><?= e($fila['Titulo']) ?></option>
+                        <?php endforeach; ?>
                     </select>
                     <span>(*)</span>
                 </p>
 
-                <!-- Fecha de recepción -->
                 <p>
                     <label for="fecha_recepcion">Fecha recepción:</label>
                     <input type="date" id="fecha_recepcion" name="fecha_recepcion">
                     <small>Fecha aproximada de recepción, no se puede garantizar su cumplimiento.</small>
                 </p>
 
-                <!-- Impresión a color -->
                 <fieldset>
                     <legend>¿Impresión a color?</legend>
                     <input type="radio" id="color_si" name="impresion_color" value="color" checked>
@@ -229,7 +225,6 @@
                     <label for="color_no">Blanco y negro</label>
                 </fieldset>
 
-                <!-- Impresión del precio -->
                 <fieldset>
                     <legend>¿Impresión del precio?</legend>
                     <input type="radio" id="precio_si" name="impresion_precio" value="si" checked>
@@ -242,7 +237,6 @@
                     <button type="submit">¡Solicitar!</button>
                     <button type="reset">Borrar formulario</button>
                 </p>
-
             </form>
         </section>
     </main>

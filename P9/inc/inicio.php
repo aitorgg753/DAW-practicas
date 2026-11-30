@@ -18,7 +18,7 @@ $esPrivada = isset($esPrivada) ? (bool)$esPrivada : false;
                 <li><a href="anadirFoto.php">Añadir foto</a></li>
                 <li><a href="mensajes.php">Mis mensajes</a></li>
                 <li><a href="busqueda.php">Buscar</a></li>
-                <li><a href="index.php">Salir</a></li>
+                <li><a href="logout.php">Salir</a></li>
 <?php else: ?>
                 <li><a href="index.php">Inicio</a></li>
                 <li><a href="busquedaSinSes.php">Buscar</a></li>
@@ -29,4 +29,3 @@ $esPrivada = isset($esPrivada) ? (bool)$esPrivada : false;
         </nav>
     </header>
     <main>
-

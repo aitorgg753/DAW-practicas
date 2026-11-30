@@ -1,8 +1,9 @@
 <?php
 // CONTROL DE ACCESO Y REGISTRO
 require_once(__DIR__ . '/inc/inicio_sesion.php');
+require_once(__DIR__ . '/inc/consultas.php');
 
-$redirigir = isset($_POST['redirigir']) ? $_POST['redirigir'] : '';
+$redirigir = isset($_POST['redirigir']) && is_string($_POST['redirigir']) ? $_POST['redirigir'] : '';
 if ($redirigir === 'registro' || $redirigir === 'modificar') {
     comprobarReg($redirigir);
 } else {
@@ -12,9 +13,8 @@ if ($redirigir === 'registro' || $redirigir === 'modificar') {
 // COMPROBAR LOGIN DE USUARIO
 function comprobarSes()
 {
-    $link = mysqli_connect('localhost', 'root', '', 'daw');
-    $nomUsu = isset($_POST['nomUsu']) ? trim($_POST['nomUsu']) : '';
-    $pwd = isset($_POST['pwd']) ? trim($_POST['pwd']) : '';
+    $nomUsu = isset($_POST['nomUsu']) && is_string($_POST['nomUsu']) ? trim($_POST['nomUsu']) : '';
+    $pwd = isset($_POST['pwd']) && is_string($_POST['pwd']) ? trim($_POST['pwd']) : '';
 
     if ($nomUsu === '' || $pwd === '') {
         flash_guardar('error_login', 'Debes rellenar todos los campos.');
@@ -23,11 +23,16 @@ function comprobarSes()
         exit;
     }
 
-    $peticion = mysqli_query($link, "SELECT u.*, e.Fichero AS EstiloFichero FROM usuarios u LEFT JOIN
-     estilos e ON u.Estilo = e.IdEstilo WHERE NomUsuario = '$nomUsu'");
-    $respuesta = mysqli_fetch_assoc($peticion);
+    $resUsuario = obtener_usuario_login($nomUsu);
+    if (!$resUsuario['ok']) {
+        flash_guardar('error_login', $resUsuario['error']);
+        flash_guardar('nomUsu_previo', $nomUsu);
+        redirigir('index.php');
+        exit;
+    }
 
-    if (empty($respuesta) || $respuesta['Clave'] !== $pwd) {
+    $respuesta = $resUsuario['datos'];
+    if (empty($respuesta) || !password_verify($pwd, $respuesta['Clave'])) {
         flash_guardar('error_login', 'El usuario o la contraseña son incorrectos.');
         flash_guardar('nomUsu_previo', $nomUsu);
         redirigir('index.php');
@@ -38,26 +43,26 @@ function comprobarSes()
     $_SESSION['usuario_logueado'] = $respuesta['NomUsuario'];
     $_SESSION['estilo_css'] = $respuesta['EstiloFichero'];
     $_SESSION['nombre'] = $respuesta['NomUsuario'];
-    $_SESSION['idUsuario'] = $respuesta['IdUsuario'];
+    $_SESSION['idUsuario'] = (int)$respuesta['IdUsuario'];
 
-    if (isset($_POST['recordarme']) && ($_POST['recordarme'] === '1' || $_POST['recordarme'] === 'on')) {
-        recordar_guardar_usuario($nomUsu);
+    if (isset($_POST['recordarme']) && is_string($_POST['recordarme']) && ($_POST['recordarme'] === '1' || $_POST['recordarme'] === 'on')) {
+        recordar_guardar_usuario($respuesta['NomUsuario']);
     }
 
     redirigir('menu-usuario.php');
 }
 
-// COMPROBAR FORMULARIO DE REGISTRO / MODIFICACION
+// COMPROBAR FORMULARIO DE REGISTRO Y MODIFICACION
 function comprobarReg($modo = 'registro')
 {
-    $nombre = isset($_POST['nombre']) ? trim($_POST['nombre']) : '';
-    $pwd = isset($_POST['password']) ? trim($_POST['password']) : '';
-    $rePwd = isset($_POST['repetir_password']) ? trim($_POST['repetir_password']) : '';
-    $email = isset($_POST['email']) ? trim($_POST['email']) : '';
-    $sexo = isset($_POST['sexo']) ? trim($_POST['sexo']) : '';
-    $fNac = isset($_POST['fecha_nacimiento']) ? trim($_POST['fecha_nacimiento']) : '';
-    $ciudad = isset($_POST['ciudad']) ? trim($_POST['ciudad']) : '';
-    $pais = isset($_POST['pais']) ? trim($_POST['pais']) : '';
+    $nombre = isset($_POST['nombre']) && is_string($_POST['nombre']) ? trim($_POST['nombre']) : '';
+    $pwd = isset($_POST['password']) && is_string($_POST['password']) ? trim($_POST['password']) : '';
+    $rePwd = isset($_POST['repetir_password']) && is_string($_POST['repetir_password']) ? trim($_POST['repetir_password']) : '';
+    $email = isset($_POST['email']) && is_string($_POST['email']) ? trim($_POST['email']) : '';
+    $sexo = isset($_POST['sexo']) && is_string($_POST['sexo']) ? trim($_POST['sexo']) : '';
+    $fNac = isset($_POST['fecha_nacimiento']) && is_string($_POST['fecha_nacimiento']) ? trim($_POST['fecha_nacimiento']) : '';
+    $ciudad = isset($_POST['ciudad']) && is_string($_POST['ciudad']) ? trim($_POST['ciudad']) : '';
+    $pais = isset($_POST['pais']) && is_string($_POST['pais']) ? trim($_POST['pais']) : '';
 
     $datos = [
         'nombre' => $nombre,
@@ -74,10 +79,12 @@ function comprobarReg($modo = 'registro')
         $errores[] = 'El nombre de usuario no puede estar vacío.';
     }
 
-    if ($pwd === '' || $rePwd === '') {
-        $errores[] = 'Debes rellenar la contraseña y repetirla.';
-    } elseif ($pwd !== $rePwd) {
-        $errores[] = 'Las contraseñas no coinciden.';
+    if ($modo !== 'modificar') {
+        if ($pwd === '' || $rePwd === '') {
+            $errores[] = 'Debes rellenar la contraseña y repetirla.';
+        } elseif ($pwd !== $rePwd) {
+            $errores[] = 'Las contraseñas no coinciden.';
+        }
     }
 
     if ($email === '') {
