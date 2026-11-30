@@ -1,0 +1,155 @@
+RESUMEN DE CAMBIOS Y PAGINAS NUEVAS - PRACTICA 10 (P10)
+=======================================================
+Base de partida: se copio la carpeta P9 en la carpeta nueva P10 (sin modificar P9)
+y se elimino P9.pdf de la copia.
+
+-------------------------------------------------------
+1. ARCHIVOS NUEVOS (15)
+-------------------------------------------------------
+
+[VALIDACION Y FORMULARIOS COMPARTIDOS]
+
+- inc/validar_usuario.inc.php
+  Aisla en un unico fichero la validacion y el filtrado en PHP de los datos de usuario
+  para reutilizarlo en el registro y en la modificacion de "Mis datos". Combina
+  expresiones regulares (usuario y contrasena), filter_var (email y pais) y validacion
+  propia (fecha valida con checkdate y minimo 18 anos cumplidos el mismo dia).
+
+- inc/validar_anuncio.inc.php
+  Aisla la validacion en PHP de anuncios para reutilizarla al crear y al modificar un
+  anuncio. Exige titulo y texto obligatorios y valida con filter_var todos los campos
+  numericos (precio, superficie, habitaciones, banos, planta, anyo) y desplegables
+  para que PHP/MySQL nunca fallen con datos erroneos.
+
+- inc/formulario_anuncio.inc.php
+  Aisla el formulario HTML de anuncios en un unico fichero para que crearAnuncio.php y
+  modificarAnuncio.php compartan exactamente el mismo formulario (con novalidate para
+  probar la validacion en PHP).
+
+[GESTION DE USUARIO]
+
+- respuesta-misDatos.php
+  Procesa la modificacion de datos del usuario en BD (UPDATE en usuarios). Usa
+  inc/validar_usuario.inc.php, exige la contrasena actual con password_verify como
+  medida de seguridad, actualiza la nueva contrasena solo si se ha rellenado y refresca
+  el nombre en la sesion.
+
+- respuesta-estilos.php
+  Procesa el cambio de estilo alternativo: valida el estilo, hace UPDATE en
+  usuarios.Estilo y actualiza $_SESSION['estilo_css'] antes de generar el HTML para que
+  la propia pagina de respuesta ya se muestre con el nuevo estilo seleccionado.
+
+- darmeBaja.php
+  Pagina de confirmacion previa a la baja definitiva. Consulta y muestra el resumen de
+  informacion del usuario (listado de sus anuncios con el numero de fotos de cada uno,
+  total de anuncios y total de fotos) y pide su contrasena actual para confirmar.
+
+- respuesta-darmeBaja.php
+  Comprueba la contrasena actual con password_verify, elimina de la BD todos los datos
+  asociados al usuario respetando las claves ajenas (mensajes, solicitudes, fotos,
+  anuncios y finalmente usuarios), cierra la sesion y borra la cookie "Recuerdame".
+
+[GESTION DE ANUNCIOS]
+
+- respuesta-crearAnuncio.php
+  Valida los datos con inc/validar_anuncio.inc.php, inserta el nuevo anuncio en la tabla
+  anuncios (INSERT) y muestra la confirmacion invitando al usuario a anadir la primera
+  fotografia al anuncio recien creado (enlace a anadirFoto.php?id=...).
+
+- modificarAnuncio.php
+  Comprueba que el anuncio pertenece al usuario logueado, carga sus datos actuales de la
+  BD y muestra el formulario compartido inc/formulario_anuncio.inc.php precargado.
+
+- respuesta-modificarAnuncio.php
+  Comprueba la propiedad del anuncio, valida los campos con inc/validar_anuncio.inc.php
+  y actualiza el registro en la tabla anuncios (UPDATE).
+
+- eliminarAnuncio.php
+  Pagina de confirmacion previa al borrado de un anuncio propio, mostrando sus datos
+  basicos y fotos asociadas para evitar eliminaciones accidentales.
+
+- respuesta-eliminarAnuncio.php
+  Verifica que el anuncio pertenece al usuario y elimina en orden seguro sus mensajes,
+  solicitudes, fotos y el propio anuncio de la base de datos (DELETE).
+
+[GESTION DE FOTOS]
+
+- respuesta-anadirFoto.php
+  Valida en PHP la propiedad del anuncio, la seleccion del fichero (subido a mano a img/),
+  el titulo obligatorio y el texto alternativo obligatorio (minimo 10 caracteres y sin
+  empezar por palabras redundantes como "foto", "imagen" o "texto"). Inserta en la tabla
+  fotos y, si el anuncio no tenia foto principal todavia, se la asigna automaticamente.
+
+- eliminarFoto.php
+  Pagina de confirmacion previa al borrado de una foto de un anuncio propio, mostrando
+  la imagen, su titulo y texto alternativo.
+
+- respuesta-eliminarFoto.php
+  Comprueba que la foto pertenece a un anuncio del usuario logueado y la elimina de la
+  tabla fotos (DELETE).
+
+-------------------------------------------------------
+2. ARCHIVOS MODIFICADOS RESPECTO A P9 (16)
+-------------------------------------------------------
+
+- inc/formulario_usuario.inc.php
+  Adaptado para apuntar a respuesta-registro.php (en registro) o respuesta-misDatos.php
+  (en mis datos). En modo modificar cambia los campos a "Nueva contrasena" y "Repetir
+  nueva contrasena" (opcionales y vacios) y anade "Contrasena actual (*)" obligatoria.
+
+- respuesta-registro.php
+  Antes solo mostraba los datos en sesion; ahora valida todo con inc/validar_usuario.inc.php,
+  comprueba que el nombre de usuario no este duplicado e inserta el nuevo usuario en la
+  tabla usuarios (INSERT con password_hash).
+
+- estilos.php
+  Antes solo listaba los estilos; ahora incluye un formulario (POST a respuesta-estilos.php)
+  con botones radio para elegir el estilo y guardarlo en BD.
+
+- menu-usuario.php
+  Cambiado el enlace "Darme de baja" de error.php a darmeBaja.php.
+
+- crearAnuncio.php
+  Simplificado para usar el formulario compartido inc/formulario_anuncio.inc.php y mostrar
+  los errores/datos devueltos tras la validacion en PHP.
+
+- verAnuncio.php
+  Anadidos los enlaces "Modificar anuncio" (modificarAnuncio.php?id=...) y "Eliminar
+  anuncio" (eliminarAnuncio.php?id=...) para gestionar los anuncios propios.
+
+- anadirFoto.php
+  Apunta a respuesta-anadirFoto.php, desactiva validaciones HTML (novalidate, sin required
+  ni minlength), marca el titulo como obligatorio y muestra los errores/datos de PHP.
+
+- verFotosPrivada.php
+  Activa la bandera $permitirEliminarFotos = true para que en la galeria privada del
+  propietario aparezca la opcion de eliminar fotos.
+
+- inc/galeriaFotos.inc.php
+  Anade el enlace "Eliminar foto" (eliminarFoto.php?id=...) debajo de cada foto cuando
+  $permitirEliminarFotos esta activo (solo en la vista privada).
+
+- folleto.php
+  Anade novalidate para probar la validacion en PHP, muestra errores flash si los hay y
+  conserva los datos introducidos por el usuario.
+
+- respuesta-folleto.php
+  Valida todos los campos en PHP, define FOTOS_POR_PAGINA = 3 (facil de modificar),
+  cuenta las fotos reales del anuncio en BD para calcular el numero de paginas y el coste
+  total, e inserta la solicitud en la tabla solicitudes (INSERT).
+
+- inc/listasDesplegables.inc.php
+  Cambiada mostrar_select_tipos_mensajes() para enviar IdTMensaje como value (en vez del
+  nombre de texto) y poder insertarlo como clave ajena en la tabla mensajes.
+
+- mensaje.php
+  Desactiva la validacion HTML (novalidate y sin required en textarea) y muestra el
+  destinatario del anuncio.
+
+- mensajeRes.php
+  Valida en PHP el anuncio, el tipo de mensaje y el texto, e inserta el mensaje en la
+  tabla mensajes (INSERT).
+
+- inc/fichaAnuncio.inc.php y misAnuncios.php
+  Se comprueba que FPrincipal no este vacio antes de pintar la etiqueta <img> para que
+  los anuncios recien creados (sin foto principal aun) no muestren una imagen rota.
